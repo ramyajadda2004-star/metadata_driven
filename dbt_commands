@@ -1,0 +1,23 @@
+dbt debug
+
+dbt parse
+
+dbt run
+
+dbt test
+
+dbt-meshify --help
+
+dbt-meshify operation create-group marketing --owner-name "Marketing Team" --owner-email "marketing@example.com" --select marketing_customers
+
+dbt-meshify operation add-contract --select marketing_customers
+
+dbt-meshify operation add-version --select marketing_customers
+
+dbt-meshify operation bump-version --select marketing_customers --increment
+
+dbt build
+
+dbt docs generate
+
+dbt docs serve
