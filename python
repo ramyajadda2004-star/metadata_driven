@@ -1,0 +1,198 @@
+///models/staging/sources.yml
+
+
+version: 2
+
+sources:
+  - name: raw
+    database: COMPANY_MESH_DB
+    schema: RAW
+
+    tables:
+      - name: CUSTOMERS
+      - name: ORDERS
+      - name: PAYMENTS
+
+
+///models/staging/stg_customers.sql
+
+
+{{ config(materialized='table') }}
+
+SELECT
+    CUSTOMER_ID,
+    CUSTOMER_NAME,
+    EMAIL
+FROM {{ source('raw', 'CUSTOMERS') }}
+///models/staging/stg_orders.sql
+
+
+{{ config(materialized='table') }}
+
+SELECT
+    ORDER_ID,
+    CUSTOMER_ID,
+    ORDER_AMOUNT,
+    ORDER_DATE
+FROM {{ source('raw', 'ORDERS') }}
+
+
+
+///models/staging/stg_payments.sql
+
+
+{{ config(materialized='table') }}
+
+SELECT
+    PAYMENT_ID,
+    CUSTOMER_ID,
+    PAYMENT_AMOUNT,
+    PAYMENT_DATE
+FROM {{ source('raw', 'PAYMENTS') }}
+
+
+///models/staging/schema.yml
+
+
+version: 2
+
+models:
+  - name: stg_customers
+    description: "Staging model for customer data"
+    columns:
+      - name: CUSTOMER_ID
+        tests:
+          - unique
+          - not_null
+
+      - name: CUSTOMER_NAME
+        tests:
+          - not_null
+
+  - name: stg_orders
+    description: "Staging model for order data"
+    columns:
+      - name: ORDER_ID
+        tests:
+          - unique
+          - not_null
+
+  - name: stg_payments
+    description: "Staging model for payment data"
+    columns:
+      - name: PAYMENT_ID
+        tests:
+          - unique
+          - not_null
+///models/shared/dim_customers.sql
+
+
+{{ config(
+    materialized='table',
+    contract={'enforced': true}
+) }}
+
+SELECT
+    CUSTOMER_ID,
+    CUSTOMER_NAME,
+    EMAIL
+FROM {{ ref('stg_customers') }}
+
+
+//models/groups.yml
+
+version: 2
+
+groups:
+  - name: shared
+    owner:
+      name: Shared Data Team
+      email: shared@example.com
+
+  - name: sales
+    owner:
+      name: Sales Team
+      email: sales@example.com
+
+  - name: finance
+    owner:
+      name: Finance Team
+      email: finance@example.com
+
+  - name: marketing
+    owner:
+      name: Marketing Team
+      email: marketing@example.com
+///models/domain_models.yml
+
+
+version: 2
+
+models:
+  - name: dim_customers
+    group: shared
+    access: public
+    config:
+      contract:
+        enforced: true
+    columns:
+      - name: CUSTOMER_ID
+        data_type: NUMBER(38,0)
+        tests:
+          - unique
+          - not_null
+
+      - name: CUSTOMER_NAME
+        data_type: VARCHAR(100)
+        tests:
+          - not_null
+
+      - name: EMAIL
+        data_type: VARCHAR(200)
+
+  - name: fct_orders
+    group: sales
+    access: protected
+    config:
+      contract:
+        enforced: true
+    columns:
+      - name: CUSTOMER_ID
+        data_type: NUMBER(38,0)
+        tests:
+          - not_null
+
+      - name: TOTAL_ORDERS
+        data_type: NUMBER(38,0)
+        tests:
+          - not_null
+
+      - name: TOTAL_ORDER_AMOUNT
+        data_type: NUMBER(38,2)
+
+      - name: LAST_ORDER_DATE
+        data_type: DATE
+
+  - name: fct_payments
+    group: finance
+    access: private
+    config:
+      contract:
+        enforced: true
+    columns:
+      - name: CUSTOMER_ID
+        data_type: NUMBER(38,0)
+        tests:
+          - not_null
+
+      - name: TOTAL_PAYMENTS
+        data_type: NUMBER(38,0)
+        tests:
+          - not_null
+
+      - name: TOTAL_PAYMENT_AMOUNT
+        data_type: NUMBER(38,2)
+
+      - name: LAST_PAYMENT_DATE
+        data_type: DATE
+
